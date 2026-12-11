@@ -201,14 +201,31 @@
     const noTimer = s.timerMode === 'none';
     $('timer').style.visibility = noTimer ? 'hidden' : 'visible';
     $('timerResetBtn').style.visibility = noTimer ? 'hidden' : 'visible';
-    renderTimer(); requestWakeLock();
+    fitAll(); renderTimer(); requestWakeLock();
   }
   $('board').addEventListener('click', e => {
     const z = e.target.closest('.zone'); if (!z) return;
     const i = +z.dataset.i; s.scores[i] += +z.dataset.d; save();
-    const el = $('score' + i); el.textContent = s.scores[i];
+    const el = $('score' + i); el.textContent = s.scores[i]; fitScore(el);
     el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
   });
+
+  // Shrink a score so it always fits its tile (e.g. "104" or "-12" on a narrow screen).
+  function fitScore(el) {
+    el.style.fontSize = '';
+    const base = parseFloat(getComputedStyle(el).fontSize);
+    const tile = el.parentElement;
+    const maxW = tile.clientWidth * 0.86, maxH = tile.clientHeight * 0.7;
+    const span = document.createElement('span'); span.textContent = el.textContent;
+    el.replaceChildren(span);
+    const w = span.getBoundingClientRect().width;
+    const size = Math.min(base, base * maxW / w, maxH);
+    el.style.fontSize = Math.floor(size) + 'px';
+    el.textContent = span.textContent;
+  }
+  const fitAll = () => document.querySelectorAll('.tile .score').forEach(fitScore);
+  // Refit when the screen size changes (rotating, or folding/unfolding a foldable phone).
+  window.addEventListener('resize', () => { if ($('game').classList.contains('active')) fitAll(); });
 
   // ---------- Timer ----------
   let alarmPlayed = false;
@@ -229,7 +246,7 @@
       done = left <= 0;
       text = fmt(Math.max(0, left) + (done ? 0 : 999)); // round up so it shows 10:00 at start
       if (done && running()) { s.elapsedMs = s.countdownMin * 60000; s.startedAt = null; save(); }
-      if (done && !alarmPlayed) { alarmPlayed = true; beep(); }
+      if (done && !alarmPlayed) { alarmPlayed = true; beep(); if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]); }
     }
     el.textContent = text;
     el.classList.toggle('running', running());

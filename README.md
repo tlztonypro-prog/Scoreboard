@@ -1,6 +1,6 @@
 # Scoreboard
 
-A very simple, big-number scoreboard for 2–4 players (Red, White, Blue, Yellow) with an optional stopwatch or countdown timer. Built for iPhone Pro Max as a home-screen web app (PWA). No typing needed.
+A very simple, big-number scoreboard for 2–4 players (Red, White, Blue, Yellow) with an optional stopwatch or countdown timer. Built for iPhone Pro Max as a home-screen web app (PWA). Also works on Android, including the Honor Magic V3 foldable. No typing needed.
 
 ## How to use
 
@@ -18,6 +18,12 @@ Scores and the timer are saved on the phone, so closing the app or locking the s
 1. Open the app's URL in **Safari** (see "Hosting" below).
 2. Tap **Share**, then **Add to Home Screen**, then **Add**.
 3. Open it from the home-screen icon. It runs full screen and works offline.
+
+## Install on Android (e.g. Honor Magic V3)
+
+1. Open the app's URL in **Chrome**.
+2. Tap **⋮** and then **Add to Home screen** (or **Install app**).
+3. It works on both the cover screen and the unfolded inner screen. Scores shrink to fit, and the layout adjusts when you fold or unfold. On Android the countdown also vibrates when it ends.
 
 ## Hosting (GitHub Pages)
 
