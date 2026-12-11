@@ -1,2 +1,56 @@
 # Scoreboard
-An app that keep track and display the scoreboard of the game
+
+A very simple, big-number scoreboard for 2–4 players (Red, White, Blue, Yellow) with an optional stopwatch or countdown timer. Built for iPhone Pro Max as a home-screen web app (PWA). No typing needed.
+
+## How to use
+
+| Screen | What to do |
+|---|---|
+| Setup | Tap **2 / 3 / 4** players, then **None / Stopwatch / Countdown**. For a countdown, use **− / +** to set the minutes (1–120). Tap **Start Game**. |
+| Game | Tap the **top half** of a colour to add 1, or the **bottom half** to take away 1. |
+| Timer | Tap the timer to **start or pause**, and **↺** to reset it. When the countdown ends it flashes red and beeps. |
+| Menu ☰ | **Reset scores to 0**, or **New game** to go back to setup. |
+
+Scores and the timer are saved on the phone, so closing the app or locking the screen doesn't lose the game. The screen stays awake during a game where iOS allows it.
+
+## Install on iPhone (one time)
+
+1. Open the app's URL in **Safari** (see "Hosting" below).
+2. Tap **Share**, then **Add to Home Screen**, then **Add**.
+3. Open it from the home-screen icon. It runs full screen and works offline.
+
+## Hosting (GitHub Pages)
+
+1. On GitHub, open the repo, then **Settings → Pages**.
+2. Under **Build and deployment**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
+3. After about a minute the app is at `https://<your-username>.github.io/Scoreboard/`.
+
+> GitHub Pages on a **private** repo needs a paid GitHub plan. On the free plan, either make the repo public (the code holds no personal data) or use a free host such as Netlify or Cloudflare Pages connected to the repo.
+
+## Why a web app and not a native app
+
+| | Mobile web app (PWA) ✅ | Native iOS app |
+|---|---|---|
+| Cost | Free | Free to try, but the app expires every 7 days unless you pay $99/year for the Apple Developer Program |
+| Tools | Any browser and editor | Needs a Mac with Xcode |
+| Install | Safari → Add to Home Screen | Xcode sideload or TestFlight |
+| Updates | Push to GitHub and it's live | Rebuild and reinstall |
+| Feel | Full screen, home-screen icon, works offline | Full native |
+
+For a personal, single-screen scoreboard, a PWA gives about 95% of the native experience at no cost and with very little upkeep.
+
+## Development plan
+
+1. **Decide the platform.** PWA. ✅
+2. **MVP.** Setup screen (players, timer mode), score tiles with tap +1 / −1, stopwatch, countdown, reset, auto-save. ✅
+3. **Make it installable.** Web app manifest, home-screen icon, offline service worker. ✅
+4. **Test.** Checked at iPhone Pro Max size (430×932) in an emulated browser. ✅ Next: try it on the real phone.
+5. **Publish.** Merge to `main`, turn on GitHub Pages, add it to the home screen.
+6. **Iterate from real use (optional ideas):** +5 / +10 quick buttons, undo last tap, flip a tile for a player sitting opposite, landscape layout.
+
+## Files
+
+- `index.html`: the whole app (HTML, CSS, JS in one file)
+- `manifest.json`: home-screen app settings
+- `sw.js`: offline cache (bump `VERSION` after changing any file)
+- `icons/`: app icons

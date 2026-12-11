@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scoreboard">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Scoreboard</title>
+<style>
+  :root {
+    --red: #e53935; --white: #f5f5f5; --blue: #1e63d6; --yellow: #fdd835;
+    --bg: #000; --panel: #1c1c1e; --text: #fff; --muted: #8e8e93;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none; overscroll-behavior: none; touch-action: manipulation; }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  button { font: inherit; color: inherit; border: none; background: none; cursor: pointer; }
+  .screen { display: none; height: 100%; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* ---------- Setup ---------- */
+  #setup { padding: 24px 20px; gap: 28px; overflow-y: auto; }
+  #setup h1 { font-size: 40px; font-weight: 800; text-align: center; }
+  .label { font-size: 20px; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
+  .seg { display: flex; gap: 10px; }
+  .seg button { flex: 1; padding: 20px 0; border-radius: 16px; background: var(--panel);
+    font-size: 26px; font-weight: 700; }
+  .seg button.on { background: #fff; color: #000; }
+  #timerSeg button { font-size: 21px; }
+  .dots { display: flex; justify-content: center; gap: 12px; margin-top: 14px; }
+  .dot { width: 34px; height: 34px; border-radius: 50%; }
+  .stepper { display: flex; align-items: center; justify-content: space-between; margin-top: 14px;
+    background: var(--panel); border-radius: 16px; padding: 8px; }
+  .stepper button { width: 80px; height: 64px; border-radius: 12px; background: #2c2c2e; font-size: 36px; font-weight: 700; }
+  .stepper span { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .hidden { display: none !important; }
+  .big-btn { margin-top: auto; padding: 24px; border-radius: 20px; background: #34c759; color: #000;
+    font-size: 30px; font-weight: 800; }
+  .resume-btn { padding: 18px; border-radius: 20px; background: var(--panel); font-size: 22px; font-weight: 700; }
+
+  /* ---------- Game ---------- */
+  #game { gap: 6px; padding: 6px; }
+  .topbar { display: flex; align-items: center; gap: 6px; height: 72px; flex-shrink: 0; }
+  .topbar .icon { width: 72px; height: 72px; border-radius: 16px; background: var(--panel); font-size: 30px; }
+  .timer { flex: 1; height: 72px; border-radius: 16px; background: var(--panel); display: flex;
+    align-items: center; justify-content: center; font-size: 46px; font-weight: 800;
+    font-variant-numeric: tabular-nums; }
+  .timer.running { background: #0a3d1a; }
+  .timer.done { animation: flash .5s steps(1) infinite; }
+  @keyframes flash { 50% { background: #c62828; } }
+  .board { flex: 1; display: grid; gap: 6px; min-height: 0; }
+  .board.p2, .board.p3 { grid-template-columns: 1fr; }
+  .board.p4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .tile { position: relative; border-radius: 22px; display: flex; flex-direction: column; overflow: hidden; }
+  .tile.red { background: var(--red); color: #fff; }
+  .tile.white { background: var(--white); color: #000; }
+  .tile.blue { background: var(--blue); color: #fff; }
+  .tile.yellow { background: var(--yellow); color: #000; }
+  .tile .name { position: absolute; top: 10px; left: 0; right: 0; text-align: center;
+    font-size: 18px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; opacity: .7; pointer-events: none; }
+  .tile .score { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-variant-numeric: tabular-nums; pointer-events: none; line-height: 1; }
+  .board.p2 .score { font-size: 170px; }
+  .board.p3 .score { font-size: 130px; }
+  .board.p4 .score { font-size: 110px; }
+  /* Tap zones: top half = +1, bottom half = -1 */
+  .zone { flex: 1; display: flex; align-items: center; padding: 0 22px; font-size: 44px; font-weight: 800; }
+  .zone.plus { justify-content: flex-end; align-items: flex-start; padding-top: 40px; }
+  .zone.minus { justify-content: flex-end; align-items: flex-end; padding-bottom: 14px; }
+  .zone .hint { opacity: .45; }
+  .board.p4 .zone { padding: 0 14px; font-size: 34px; }
+  .board.p4 .zone.plus { padding-top: 36px; }
+  .board.p4 .zone.minus { padding-bottom: 10px; }
+  .zone:active { background: rgba(255,255,255,.18); }
+  .tile.white .zone:active, .tile.yellow .zone:active { background: rgba(0,0,0,.10); }
+  .bump { animation: bump .15s ease-out; }
+  @keyframes bump { 50% { transform: scale(1.08); } }
+
+  /* ---------- Menu sheet ---------- */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: flex-end; z-index: 10; }
+  .sheet-bg.open { display: flex; }
+  .sheet { width: 100%; background: var(--panel); border-radius: 24px 24px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 10px; }
+  .sheet button { padding: 22px; border-radius: 16px; background: #2c2c2e; font-size: 24px; font-weight: 700; }
+  .sheet button.danger { color: #ff453a; }
+  .sheet button.cancel { background: transparent; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ============ SETUP SCREEN ============ -->
+<section id="setup" class="screen active">
+  <h1>Scoreboard</h1>
+
+  <button id="resumeBtn" class="resume-btn hidden">↩︎ Resume last game</button>
+
+  <div>
+    <div class="label">Players</div>
+    <div class="seg" id="playerSeg">
+      <button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button>
+    </div>
+    <div class="dots" id="playerDots"></div>
+  </div>
+
+  <div>
+    <div class="label">Timer</div>
+    <div class="seg" id="timerSeg">
+      <button data-mode="none">None</button>
+      <button data-mode="stopwatch">Stopwatch</button>
+      <button data-mode="countdown">Countdown</button>
+    </div>
+    <div class="stepper hidden" id="minutesStepper">
+      <button data-d="-1">−</button>
+      <span id="minutesLabel">10:00</span>
+      <button data-d="1">+</button>
+    </div>
+  </div>
+
+  <button class="big-btn" id="startBtn">Start Game</button>
+</section>
+
+<!-- ============ GAME SCREEN ============ -->
+<section id="game" class="screen">
+  <div class="topbar">
+    <button class="icon" id="menuBtn" aria-label="Menu">☰</button>
+    <button class="timer" id="timer" aria-label="Start or pause timer"></button>
+    <button class="icon" id="timerResetBtn" aria-label="Reset timer">↺</button>
+  </div>
+  <div class="board" id="board"></div>
+</section>
+
+<!-- ============ MENU ============ -->
+<div class="sheet-bg" id="sheet">
+  <div class="sheet">
+    <button id="resetScoresBtn" class="danger">Reset scores to 0</button>
+    <button id="newGameBtn">New game (setup)</button>
+    <button class="cancel" id="closeSheetBtn">Cancel</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const COLORS = ['red', 'white', 'blue', 'yellow'];
+  const KEY = 'scoreboard-state-v1';
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- State ----------
+  const defaults = {
+    players: 2, timerMode: 'none', countdownMin: 10,
+    inGame: false, scores: [0, 0, 0, 0],
+    // timer: elapsedMs accumulated while paused; startedAt = epoch ms when running, else null
+    elapsedMs: 0, startedAt: null,
+  };
+  let s;
+  try { s = Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY)) || {}); }
+  catch { s = { ...defaults }; }
+  const save = () => localStorage.setItem(KEY, JSON.stringify(s));
+
+  // ---------- Setup screen ----------
+  function renderSetup() {
+    document.querySelectorAll('#playerSeg button').forEach(b =>
+      b.classList.toggle('on', +b.dataset.n === s.players));
+    $('playerDots').innerHTML = COLORS.slice(0, s.players)
+      .map(c => `<div class="dot" style="background:var(--${c})"></div>`).join('');
+    document.querySelectorAll('#timerSeg button').forEach(b =>
+      b.classList.toggle('on', b.dataset.mode === s.timerMode));
+    $('minutesStepper').classList.toggle('hidden', s.timerMode !== 'countdown');
+    $('minutesLabel').textContent = `${s.countdownMin}:00`;
+    $('resumeBtn').classList.toggle('hidden', !s.inGame);
+  }
+  $('playerSeg').onclick = e => { const n = e.target.dataset.n; if (n) { s.players = +n; save(); renderSetup(); } };
+  $('timerSeg').onclick = e => { const m = e.target.dataset.mode; if (m) { s.timerMode = m; save(); renderSetup(); } };
+  $('minutesStepper').onclick = e => {
+    const d = +e.target.dataset.d; if (!d) return;
+    s.countdownMin = Math.min(120, Math.max(1, s.countdownMin + d)); save(); renderSetup();
+  };
+  $('startBtn').onclick = () => {
+    s.inGame = true; s.scores = [0, 0, 0, 0]; s.elapsedMs = 0; s.startedAt = null; save(); showGame();
+  };
+  $('resumeBtn').onclick = showGame;
+
+  // ---------- Game screen ----------
+  function showGame() {
+    $('setup').classList.remove('active'); $('game').classList.add('active');
+    const board = $('board');
+    board.className = `board p${s.players}`;
+    board.innerHTML = COLORS.slice(0, s.players).map((c, i) => `
+      <div class="tile ${c}" data-i="${i}">
+        <div class="name">${c}</div>
+        <div class="score" id="score${i}">${s.scores[i]}</div>
+        <button class="zone plus" data-i="${i}" data-d="1" aria-label="${c} plus one"><span class="hint">+</span></button>
+        <button class="zone minus" data-i="${i}" data-d="-1" aria-label="${c} minus one"><span class="hint">−</span></button>
+      </div>`).join('');
+    const noTimer = s.timerMode === 'none';
+    $('timer').style.visibility = noTimer ? 'hidden' : 'visible';
+    $('timerResetBtn').style.visibility = noTimer ? 'hidden' : 'visible';
+    renderTimer(); requestWakeLock();
+  }
+  $('board').addEventListener('click', e => {
+    const z = e.target.closest('.zone'); if (!z) return;
+    const i = +z.dataset.i; s.scores[i] += +z.dataset.d; save();
+    const el = $('score' + i); el.textContent = s.scores[i];
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  });
+
+  // ---------- Timer ----------
+  let alarmPlayed = false;
+  const running = () => s.startedAt !== null;
+  const elapsed = () => s.elapsedMs + (running() ? Date.now() - s.startedAt : 0);
+  function fmt(ms) {
+    const t = Math.floor(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = t % 60;
+    const mm = h ? String(m).padStart(2, '0') : m;
+    return (h ? h + ':' : '') + mm + ':' + String(sec).padStart(2, '0');
+  }
+  function renderTimer() {
+    if (s.timerMode === 'none') return;
+    const el = $('timer');
+    let text, done = false;
+    if (s.timerMode === 'stopwatch') text = fmt(elapsed());
+    else {
+      const left = s.countdownMin * 60000 - elapsed();
+      done = left <= 0;
+      text = fmt(Math.max(0, left) + (done ? 0 : 999)); // round up so it shows 10:00 at start
+      if (done && running()) { s.elapsedMs = s.countdownMin * 60000; s.startedAt = null; save(); }
+      if (done && !alarmPlayed) { alarmPlayed = true; beep(); }
+    }
+    el.textContent = text;
+    el.classList.toggle('running', running());
+    el.classList.toggle('done', done);
+  }
+  $('timer').onclick = () => {
+    if (s.timerMode === 'countdown' && elapsed() >= s.countdownMin * 60000) return; // finished; use reset
+    unlockAudio();
+    if (running()) { s.elapsedMs = elapsed(); s.startedAt = null; }
+    else s.startedAt = Date.now();
+    save(); renderTimer();
+  };
+  $('timerResetBtn').onclick = () => {
+    s.elapsedMs = 0; s.startedAt = null; alarmPlayed = false; save(); renderTimer();
+  };
+  setInterval(() => { if ($('game').classList.contains('active')) renderTimer(); }, 200);
+
+  // Countdown alarm (iPhone has no web vibration, so sound + flashing timer)
+  let ctx;
+  function unlockAudio() {
+    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch {}
+  }
+  function beep() {
+    if (!ctx) return;
+    for (let k = 0; k < 6; k++) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + k * 0.4;
+      o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      o.start(t); o.stop(t + 0.32);
+    }
+  }
+
+  // ---------- Menu ----------
+  const sheet = $('sheet');
+  $('menuBtn').onclick = () => sheet.classList.add('open');
+  $('closeSheetBtn').onclick = () => sheet.classList.remove('open');
+  sheet.onclick = e => { if (e.target === sheet) sheet.classList.remove('open'); };
+  $('resetScoresBtn').onclick = () => {
+    s.scores = [0, 0, 0, 0]; save(); sheet.classList.remove('open'); showGame();
+  };
+  $('newGameBtn').onclick = () => {
+    sheet.classList.remove('open'); $('game').classList.remove('active'); $('setup').classList.add('active');
+    renderSetup();
+  };
+
+  // ---------- Keep screen awake during a game ----------
+  let wakeLock = null;
+  async function requestWakeLock() {
+    try { if ('wakeLock' in navigator && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } } catch {}
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && $('game').classList.contains('active')) requestWakeLock();
+  });
+
+  // ---------- Offline support ----------
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  renderSetup();
+  if (s.inGame) showGame(); // reopen straight into the game you were playing
+})();
+</script>
+</body>
+</html>
