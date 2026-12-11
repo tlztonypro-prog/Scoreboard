@@ -9,9 +9,11 @@ A very simple, big-number scoreboard for 2–4 players (Red, White, Blue, Yellow
 | Setup | Tap **2 / 3 / 4** players, then **None / Stopwatch / Countdown**. For a countdown, use **− / +** to set the minutes (1–120). Tap **Start Game**. |
 | Game | Tap the **top half** of a colour to add 1, or the **bottom half** to take away 1. |
 | Timer | Tap the timer to **start or pause**, and **↺** to reset it. When the countdown ends it flashes red and beeps. |
-| Menu ☰ | **Reset scores to 0**, or **New game** to go back to setup. |
+| Menu ☰ | **End game & save** opens the results. **New game** keeps the current game under *Unfinished* (if any score isn't 0). **Reset scores to 0**. |
+| Results | Players ranked by score; highest wins, and ties share the win. Tap a name to type it, or tap **Done** to keep the colour names. **Share image** opens the share menu (Save Image, WhatsApp…). |
+| History | From the setup screen. Two lists, each keeping the last 10 games: **Finished** (view, rename, share) and **Unfinished** (resume or share). |
 
-Scores and the timer are saved on the phone, so closing the app or locking the screen doesn't lose the game. The screen stays awake during a game where iOS allows it.
+Scores, the timer and the game history are saved on the phone (no database or account needed), so closing the app or locking the screen doesn't lose the game. The screen stays awake during a game where iOS allows it.
 
 ## Install on iPhone (one time)
 
@@ -52,11 +54,13 @@ For a personal, single-screen scoreboard, a PWA gives about 95% of the native ex
 3. **Make it installable.** Web app manifest, home-screen icon, offline service worker. ✅
 4. **Test.** Checked at iPhone Pro Max size (430×932) in an emulated browser. ✅ Next: try it on the real phone.
 5. **Publish.** Merge to `main`, turn on GitHub Pages, add it to the home screen.
-6. **Iterate from real use (optional ideas):** +5 / +10 quick buttons, undo last tap, flip a tile for a player sitting opposite, landscape layout.
+6. **Saved games and sharing:** two history lists (Finished / Unfinished, last 10 each), resume unfinished games, player names at end of game, share the result as an image with the logo. ✅
+7. **Logo:** 4 equal squares in the player colours, used as the app icon (black background on the home screen), the setup-screen title and the share-image corner. ✅
+8. **Iterate from real use (optional ideas):** +5 / +10 quick buttons, undo last tap, flip a tile for a player sitting opposite, landscape layout.
 
 ## Files
 
 - `index.html`: the whole app (HTML, CSS, JS in one file)
 - `manifest.json`: home-screen app settings
 - `sw.js`: offline cache (bump `VERSION` after changing any file)
-- `icons/`: app icons
+- `icons/`: app icons, plus `logo.svg` (the logo mark with no background)

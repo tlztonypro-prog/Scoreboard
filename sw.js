@@ -1,6 +1,6 @@
 // Caches the app so it opens with no internet. Bump VERSION after changing any file.
-const VERSION = 'scoreboard-v2';
-const FILES = ['./', 'index.html', 'manifest.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const VERSION = 'scoreboard-v3';
+const FILES = ['./', 'index.html', 'manifest.json', 'icons/logo.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

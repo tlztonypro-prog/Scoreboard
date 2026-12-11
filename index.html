@@ -9,12 +9,13 @@
 <meta name="apple-mobile-web-app-title" content="Scoreboard">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <title>Scoreboard</title>
 <style>
   :root {
-    --red: #e53935; --white: #f5f5f5; --blue: #1e63d6; --yellow: #fdd835;
-    --bg: #000; --panel: #1c1c1e; --text: #fff; --muted: #8e8e93;
+    --red: #e53935; --white: #f5f5f5; --blue: #1e63d6; --yellow: #fdd835; --gold: #ffd60a;
+    --bg: #000; --panel: #1c1c1e; --panel2: #2c2c2e; --text: #fff; --muted: #8e8e93;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; background: var(--bg); color: var(--text);
@@ -24,10 +25,15 @@
   button { font: inherit; color: inherit; border: none; background: none; cursor: pointer; }
   .screen { display: none; height: 100%; flex-direction: column; }
   .screen.active { display: flex; }
+  .hidden { display: none !important; }
+
+  /* ---------- Logo ---------- */
+  .lockup { display: flex; align-items: center; justify-content: center; gap: 12px;
+    font-size: 40px; font-weight: 800; letter-spacing: -.5px; }
+  .lockup svg { width: 46px; height: 46px; flex-shrink: 0; }
 
   /* ---------- Setup ---------- */
-  #setup { padding: 24px 20px; gap: 28px; overflow-y: auto; }
-  #setup h1 { font-size: 40px; font-weight: 800; text-align: center; }
+  #setup { padding: 24px 20px; gap: 26px; overflow-y: auto; }
   .label { font-size: 20px; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
   .seg { display: flex; gap: 10px; }
   .seg button { flex: 1; padding: 20px 0; border-radius: 16px; background: var(--panel);
@@ -38,12 +44,11 @@
   .dot { width: 34px; height: 34px; border-radius: 50%; }
   .stepper { display: flex; align-items: center; justify-content: space-between; margin-top: 14px;
     background: var(--panel); border-radius: 16px; padding: 8px; }
-  .stepper button { width: 80px; height: 64px; border-radius: 12px; background: #2c2c2e; font-size: 36px; font-weight: 700; }
+  .stepper button { width: 80px; height: 64px; border-radius: 12px; background: var(--panel2); font-size: 36px; font-weight: 700; }
   .stepper span { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .hidden { display: none !important; }
-  .big-btn { margin-top: auto; padding: 24px; border-radius: 20px; background: #34c759; color: #000;
-    font-size: 30px; font-weight: 800; }
-  .resume-btn { padding: 18px; border-radius: 20px; background: var(--panel); font-size: 22px; font-weight: 700; }
+  .bottom { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+  .big-btn { padding: 24px; border-radius: 20px; background: #34c759; color: #000; font-size: 30px; font-weight: 800; }
+  .soft-btn { padding: 18px; border-radius: 20px; background: var(--panel); font-size: 22px; font-weight: 700; }
 
   /* ---------- Game ---------- */
   #game { gap: 6px; padding: 6px; }
@@ -59,14 +64,14 @@
   .board.p2, .board.p3 { grid-template-columns: 1fr; }
   .board.p4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
   .tile { position: relative; border-radius: 22px; display: flex; flex-direction: column; overflow: hidden; }
-  .tile.red { background: var(--red); color: #fff; }
-  .tile.white { background: var(--white); color: #000; }
-  .tile.blue { background: var(--blue); color: #fff; }
-  .tile.yellow { background: var(--yellow); color: #000; }
+  .red { background: var(--red); color: #fff; }
+  .white { background: var(--white); color: #000; }
+  .blue { background: var(--blue); color: #fff; }
+  .yellow { background: var(--yellow); color: #000; }
   .tile .name { position: absolute; top: 10px; left: 0; right: 0; text-align: center;
     font-size: 18px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; opacity: .7; pointer-events: none; }
   .tile .score { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    font-weight: 900; font-variant-numeric: tabular-nums; pointer-events: none; line-height: 1; }
+    font-weight: 900; font-variant-numeric: tabular-nums; pointer-events: none; line-height: 1; white-space: nowrap; }
   .board.p2 .score { font-size: 170px; }
   .board.p3 .score { font-size: 130px; }
   .board.p4 .score { font-size: 110px; }
@@ -83,23 +88,65 @@
   .bump { animation: bump .15s ease-out; }
   @keyframes bump { 50% { transform: scale(1.08); } }
 
+  /* ---------- Results ---------- */
+  #results { padding: 20px 16px; gap: 12px; overflow-y: auto; }
+  .res-title { font-size: 30px; font-weight: 800; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .tag { background: #3a3a3c; color: var(--gold); font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
+  .res-date { color: var(--muted); font-size: 17px; margin-top: -6px; }
+  .res-hint { color: var(--muted); font-size: 16px; }
+  .row { display: flex; align-items: center; gap: 10px; border-radius: 16px; padding: 12px 18px; font-weight: 800; min-height: 76px; }
+  .row.win { outline: 4px solid var(--gold); outline-offset: 3px; margin: 4px 0; }
+  .row .rank { font-size: 24px; }
+  .row .pname { flex: 1; min-width: 0; font-size: 24px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row input.pname { font: inherit; font-size: 24px; color: inherit; background: rgba(255,255,255,.18);
+    border: none; border-radius: 10px; padding: 8px 10px; outline: none; -webkit-user-select: text; user-select: text; }
+  .row.white input.pname, .row.yellow input.pname { background: rgba(0,0,0,.08); }
+  .row input.pname::placeholder { color: inherit; opacity: .75; }
+  .row .pscore { font-size: 44px; font-variant-numeric: tabular-nums; }
+  .res-foot { display: flex; justify-content: flex-end; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; font-weight: 700; }
+  .res-foot svg { width: 16px; height: 16px; }
+
+  /* ---------- History ---------- */
+  #history { padding: 16px; gap: 14px; }
+  .hist-head { display: flex; align-items: center; gap: 12px; }
+  .hist-head h2 { font-size: 30px; font-weight: 800; }
+  .back { width: 56px; height: 56px; border-radius: 14px; background: var(--panel); font-size: 26px; }
+  .seg.tabs button { padding: 14px 0; font-size: 20px; }
+  .hist-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .hist-item { background: var(--panel); border-radius: 16px; padding: 14px 16px; text-align: left; display: flex; flex-direction: column; gap: 8px; }
+  .hist-item .top { display: flex; justify-content: space-between; color: var(--muted); font-size: 15px; }
+  .hist-item .who { font-size: 20px; font-weight: 700; }
+  .chips { display: flex; gap: 6px; }
+  .chip { flex: 1; border-radius: 10px; padding: 6px 0; text-align: center; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .empty { color: var(--muted); text-align: center; margin-top: 40px; font-size: 18px; }
+
   /* ---------- Menu sheet ---------- */
   .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: flex-end; z-index: 10; }
   .sheet-bg.open { display: flex; }
   .sheet { width: 100%; background: var(--panel); border-radius: 24px 24px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
     display: flex; flex-direction: column; gap: 10px; }
-  .sheet button { padding: 22px; border-radius: 16px; background: #2c2c2e; font-size: 24px; font-weight: 700; }
+  .sheet button { padding: 20px; border-radius: 16px; background: var(--panel2); font-size: 22px; font-weight: 700; }
+  .sheet button small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+  .sheet button.primary { background: #34c759; color: #000; }
   .sheet button.danger { color: #ff453a; }
   .sheet button.cancel { background: transparent; color: var(--muted); }
 </style>
 </head>
 <body>
 
-<!-- ============ SETUP SCREEN ============ -->
-<section id="setup" class="screen active">
-  <h1>Scoreboard</h1>
+<!-- The logo mark: 4 equal squares. The white one has a thin grey edge so it shows on white too. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100">
+    <rect x="0" y="0" width="47" height="47" rx="8" fill="#e53935"/>
+    <rect x="53.75" y="0.75" width="45.5" height="45.5" rx="7.5" fill="#f5f5f5" stroke="#c7c7cc" stroke-width="1.5"/>
+    <rect x="0" y="53" width="47" height="47" rx="8" fill="#1e63d6"/>
+    <rect x="53" y="53" width="47" height="47" rx="8" fill="#fdd835"/>
+  </symbol>
+</svg>
 
-  <button id="resumeBtn" class="resume-btn hidden">↩︎ Resume last game</button>
+<!-- ============ SETUP ============ -->
+<section id="setup" class="screen active">
+  <div class="lockup"><svg><use href="#mark"/></svg>Scoreboard</div>
 
   <div>
     <div class="label">Players</div>
@@ -123,10 +170,13 @@
     </div>
   </div>
 
-  <button class="big-btn" id="startBtn">Start Game</button>
+  <div class="bottom">
+    <button class="soft-btn" id="historyBtn">History</button>
+    <button class="big-btn" id="startBtn">Start Game</button>
+  </div>
 </section>
 
-<!-- ============ GAME SCREEN ============ -->
+<!-- ============ GAME ============ -->
 <section id="game" class="screen">
   <div class="topbar">
     <button class="icon" id="menuBtn" aria-label="Menu">☰</button>
@@ -136,11 +186,39 @@
   <div class="board" id="board"></div>
 </section>
 
+<!-- ============ RESULTS (end of game, or a game opened from History) ============ -->
+<section id="results" class="screen">
+  <div class="res-title" id="resTitle"></div>
+  <div class="res-date" id="resDate"></div>
+  <div class="res-hint" id="resHint">Tap a name to change it, or tap Done to keep the colour names.</div>
+  <div id="resRows" style="display:flex;flex-direction:column;gap:10px"></div>
+  <div class="res-foot"><svg><use href="#mark"/></svg>Scoreboard</div>
+  <div class="bottom">
+    <button class="big-btn hidden" id="resumeGameBtn">Resume game</button>
+    <button class="soft-btn" id="shareBtn">Share image</button>
+    <button class="soft-btn" id="resDoneBtn">Done</button>
+  </div>
+</section>
+
+<!-- ============ HISTORY ============ -->
+<section id="history" class="screen">
+  <div class="hist-head">
+    <button class="back" id="histBackBtn" aria-label="Back">‹</button>
+    <h2>History</h2>
+  </div>
+  <div class="seg tabs" id="histTabs">
+    <button data-tab="finished">Finished</button>
+    <button data-tab="unfinished">Unfinished</button>
+  </div>
+  <div class="hist-list" id="histList"></div>
+</section>
+
 <!-- ============ MENU ============ -->
 <div class="sheet-bg" id="sheet">
   <div class="sheet">
+    <button id="endGameBtn" class="primary">End game &amp; save</button>
+    <button id="newGameBtn">New game<small>This game is kept under Unfinished</small></button>
     <button id="resetScoresBtn" class="danger">Reset scores to 0</button>
-    <button id="newGameBtn">New game (setup)</button>
     <button class="cancel" id="closeSheetBtn">Cancel</button>
   </div>
 </div>
@@ -148,20 +226,56 @@
 <script>
 (() => {
   const COLORS = ['red', 'white', 'blue', 'yellow'];
-  const KEY = 'scoreboard-state-v1';
+  const HEX = { red: '#e53935', white: '#f5f5f5', blue: '#1e63d6', yellow: '#fdd835' };
+  const INK = { red: '#fff', white: '#000', blue: '#fff', yellow: '#000' };
+  const KEY = 'scoreboard-state-v1', HKEY = 'scoreboard-history-v1', LIMIT = 10;
   const $ = (id) => document.getElementById(id);
+  const cap = (c) => c[0].toUpperCase() + c.slice(1);
+  const esc = (t) => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
-  // ---------- State ----------
+  // ---------- Current game state ----------
   const defaults = {
     players: 2, timerMode: 'none', countdownMin: 10,
     inGame: false, scores: [0, 0, 0, 0],
-    // timer: elapsedMs accumulated while paused; startedAt = epoch ms when running, else null
-    elapsedMs: 0, startedAt: null,
+    elapsedMs: 0, startedAt: null,      // timer: time banked while paused; epoch ms when running
+    gameStart: null,                    // when the game was first started (for the date)
+    playedMs: 0, segStart: null,        // game length: banked play time + when this session began
   };
   let s;
   try { s = Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY)) || {}); }
   catch { s = { ...defaults }; }
   const save = () => localStorage.setItem(KEY, JSON.stringify(s));
+
+  // ---------- Saved games: two lists of the last 10 ----------
+  let H;
+  try { H = Object.assign({ finished: [], unfinished: [] }, JSON.parse(localStorage.getItem(HKEY)) || {}); }
+  catch { H = { finished: [], unfinished: [] }; }
+  const saveH = () => localStorage.setItem(HKEY, JSON.stringify(H));
+  function addGame(list, g) { H[list].unshift(g); H[list] = H[list].slice(0, LIMIT); saveH(); }
+
+  const showScreen = (id) => {
+    document.querySelectorAll('.screen').forEach(el => el.classList.toggle('active', el.id === id));
+  };
+  const scoresAreZero = () => s.scores.slice(0, s.players).every(v => v === 0);
+
+  // Turn the current game into a saved-game record
+  function snapshot() {
+    const n = s.players;
+    if (running()) { s.elapsedMs = elapsed(); s.startedAt = null; }
+    return {
+      id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      date: s.gameStart || Date.now(),
+      playedMs: s.playedMs + (s.segStart ? Date.now() - s.segStart : 0),
+      colors: COLORS.slice(0, n), names: COLORS.slice(0, n).map(() => ''),
+      scores: s.scores.slice(0, n),
+      timerMode: s.timerMode, countdownMin: s.countdownMin, elapsedMs: s.elapsedMs,
+    };
+  }
+  function clearGame() {
+    Object.assign(s, { inGame: false, scores: [0, 0, 0, 0], elapsedMs: 0, startedAt: null,
+      gameStart: null, playedMs: 0, segStart: null });
+    save();
+  }
 
   // ---------- Setup screen ----------
   function renderSetup() {
@@ -173,8 +287,8 @@
       b.classList.toggle('on', b.dataset.mode === s.timerMode));
     $('minutesStepper').classList.toggle('hidden', s.timerMode !== 'countdown');
     $('minutesLabel').textContent = `${s.countdownMin}:00`;
-    $('resumeBtn').classList.toggle('hidden', !s.inGame);
   }
+  const goSetup = () => { showScreen('setup'); renderSetup(); };
   $('playerSeg').onclick = e => { const n = e.target.dataset.n; if (n) { s.players = +n; save(); renderSetup(); } };
   $('timerSeg').onclick = e => { const m = e.target.dataset.mode; if (m) { s.timerMode = m; save(); renderSetup(); } };
   $('minutesStepper').onclick = e => {
@@ -182,13 +296,16 @@
     s.countdownMin = Math.min(120, Math.max(1, s.countdownMin + d)); save(); renderSetup();
   };
   $('startBtn').onclick = () => {
-    s.inGame = true; s.scores = [0, 0, 0, 0]; s.elapsedMs = 0; s.startedAt = null; save(); showGame();
+    clearGame();
+    Object.assign(s, { inGame: true, gameStart: Date.now(), segStart: Date.now() });
+    save(); showGame();
   };
-  $('resumeBtn').onclick = showGame;
+  $('historyBtn').onclick = () => openHistory('finished');
 
   // ---------- Game screen ----------
   function showGame() {
-    $('setup').classList.remove('active'); $('game').classList.add('active');
+    showScreen('game');
+    if (!s.segStart) { s.segStart = Date.now(); save(); }
     const board = $('board');
     board.className = `board p${s.players}`;
     board.innerHTML = COLORS.slice(0, s.players).map((c, i) => `
@@ -201,6 +318,7 @@
     const noTimer = s.timerMode === 'none';
     $('timer').style.visibility = noTimer ? 'hidden' : 'visible';
     $('timerResetBtn').style.visibility = noTimer ? 'hidden' : 'visible';
+    alarmPlayed = s.timerMode === 'countdown' && elapsed() >= s.countdownMin * 60000;
     fitAll(); renderTimer(); requestWakeLock();
   }
   $('board').addEventListener('click', e => {
@@ -246,7 +364,10 @@
       done = left <= 0;
       text = fmt(Math.max(0, left) + (done ? 0 : 999)); // round up so it shows 10:00 at start
       if (done && running()) { s.elapsedMs = s.countdownMin * 60000; s.startedAt = null; save(); }
-      if (done && !alarmPlayed) { alarmPlayed = true; beep(); if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]); }
+      if (done && !alarmPlayed) {
+        alarmPlayed = true; beep();
+        if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]);
+      }
     }
     el.textContent = text;
     el.classList.toggle('running', running());
@@ -282,16 +403,177 @@
 
   // ---------- Menu ----------
   const sheet = $('sheet');
+  const closeSheet = () => sheet.classList.remove('open');
   $('menuBtn').onclick = () => sheet.classList.add('open');
-  $('closeSheetBtn').onclick = () => sheet.classList.remove('open');
-  sheet.onclick = e => { if (e.target === sheet) sheet.classList.remove('open'); };
-  $('resetScoresBtn').onclick = () => {
-    s.scores = [0, 0, 0, 0]; save(); sheet.classList.remove('open'); showGame();
+  $('closeSheetBtn').onclick = closeSheet;
+  sheet.onclick = e => { if (e.target === sheet) closeSheet(); };
+  $('resetScoresBtn').onclick = () => { s.scores = [0, 0, 0, 0]; save(); closeSheet(); showGame(); };
+  $('endGameBtn').onclick = () => {
+    closeSheet();
+    const g = snapshot();
+    addGame('finished', g);   // saved now, so nothing is lost even if the app is closed
+    clearGame();
+    openResults('finished', g.id, true);
   };
   $('newGameBtn').onclick = () => {
-    sheet.classList.remove('open'); $('game').classList.remove('active'); $('setup').classList.add('active');
-    renderSetup();
+    closeSheet();
+    if (!scoresAreZero()) addGame('unfinished', snapshot());
+    clearGame(); goSetup();
   };
+
+  // ---------- Results ----------
+  const nameOf = (g, i) => g.names[i] || cap(g.colors[i]);
+  function ranked(g) {
+    const order = g.scores.map((v, i) => i).sort((a, b) => g.scores[b] - g.scores[a]);
+    const top = g.scores[order[0]];
+    return order.map(i => ({
+      i, rank: 1 + g.scores.filter(v => v > g.scores[i]).length, // ties share a rank
+      win: g.scores[i] === top,
+    }));
+  }
+  function joinNames(list) {
+    return list.length < 2 ? list[0] : list.slice(0, -1).join(', ') + ' & ' + list[list.length - 1];
+  }
+  function titleOf(g, kind) {
+    if (kind === 'unfinished') return 'Game in progress';
+    const winners = ranked(g).filter(r => r.win).map(r => nameOf(g, r.i));
+    return `🏆 ${joinNames(winners)} ${winners.length > 1 ? 'win' : 'wins'}!`;
+  }
+  function dateOf(g) {
+    const d = new Date(g.date);
+    const day = d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    const mins = Math.round(g.playedMs / 60000);
+    return `${day} · ${time} · ${mins < 1 ? 'under 1 min' : mins + ' min'}`;
+  }
+
+  let view = null; // { kind, id, fromEnd }
+  const findGame = (kind, id) => H[kind].find(g => g.id === id);
+
+  function openResults(kind, id, fromEnd) {
+    view = { kind, id, fromEnd };
+    renderResults(); showScreen('results');
+  }
+  function renderResults() {
+    const g = findGame(view.kind, view.id); if (!g) return goSetup();
+    const fin = view.kind === 'finished';
+    $('resTitle').innerHTML = esc(titleOf(g, view.kind)) + (fin ? '' : ' <span class="tag">UNFINISHED</span>');
+    $('resDate').textContent = dateOf(g);
+    $('resHint').classList.toggle('hidden', !fin);
+    $('resRows').innerHTML = ranked(g).map(r => {
+      const c = g.colors[r.i];
+      const nameEl = fin
+        ? `<input class="pname" data-i="${r.i}" maxlength="14" placeholder="${cap(c)}" value="${esc(g.names[r.i])}" enterkeyhint="done" autocomplete="off">`
+        : `<span class="pname">${esc(nameOf(g, r.i))}</span>`;
+      return `<div class="row ${c} ${fin && r.win ? 'win' : ''}">
+        <span class="rank">${r.rank}.</span>${nameEl}<span class="pscore">${g.scores[r.i]}</span></div>`;
+    }).join('');
+    $('resumeGameBtn').classList.toggle('hidden', fin);
+    $('resDoneBtn').textContent = view.fromEnd ? 'Done' : 'Back';
+  }
+  // Names save as you type; blank keeps the colour name.
+  $('resRows').addEventListener('input', e => {
+    const inp = e.target.closest('input.pname'); if (!inp) return;
+    const g = findGame(view.kind, view.id); if (!g) return;
+    g.names[+inp.dataset.i] = inp.value.trim(); saveH();
+    $('resTitle').textContent = titleOf(g, view.kind);
+  });
+  $('resRows').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+  $('resDoneBtn').onclick = () => { document.activeElement.blur(); view.fromEnd ? goSetup() : openHistory(view.kind); };
+  $('resumeGameBtn').onclick = () => {
+    const g = findGame('unfinished', view.id); if (!g) return;
+    H.unfinished = H.unfinished.filter(x => x.id !== g.id); saveH();
+    Object.assign(s, {
+      players: g.colors.length, scores: [...g.scores, 0, 0, 0, 0].slice(0, 4),
+      timerMode: g.timerMode, countdownMin: g.countdownMin, elapsedMs: g.elapsedMs, startedAt: null,
+      inGame: true, gameStart: g.date, playedMs: g.playedMs, segStart: Date.now(),
+    });
+    save(); showGame();
+  };
+
+  // ---------- Share image ----------
+  function drawCard(g, kind) {
+    const fin = kind === 'finished', W = 1080, PAD = 64, ROW = 190, GAP = 28;
+    const rows = ranked(g);
+    const H0 = 300, Hh = H0 + rows.length * (ROW + GAP) + 110;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = Hh;
+    const c = cv.getContext('2d');
+    const F = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif';
+    const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+    // fit text into a width by shrinking it
+    const fitText = (t, max, size, weight) => {
+      do { c.font = `${weight} ${size}px ${F}`; } while (c.measureText(t).width > max && --size > 20);
+    };
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, Hh);
+    c.textBaseline = 'alphabetic';
+    // Title
+    c.fillStyle = '#fff'; fitText(titleOf(g, kind), W - PAD * 2 - (fin ? 0 : 260), 72, 800);
+    c.fillText(titleOf(g, kind), PAD, 150);
+    if (!fin) {
+      const tw = c.measureText(titleOf(g, kind)).width;
+      c.font = `700 34px ${F}`; const lab = 'UNFINISHED', lw = c.measureText(lab).width + 44;
+      c.fillStyle = '#3a3a3c'; rr(PAD + tw + 24, 98, lw, 62, 31); c.fill();
+      c.fillStyle = '#ffd60a'; c.fillText(lab, PAD + tw + 46, 142);
+    }
+    c.fillStyle = '#8e8e93'; c.font = `500 40px ${F}`; c.fillText(dateOf(g), PAD, 220);
+    // Rows
+    rows.forEach((r, k) => {
+      const y = H0 + k * (ROW + GAP), col = g.colors[r.i];
+      if (fin && r.win) { c.strokeStyle = '#ffd60a'; c.lineWidth = 12; rr(PAD - 12, y - 12, W - PAD * 2 + 24, ROW + 24, 52); c.stroke(); }
+      c.fillStyle = HEX[col]; rr(PAD, y, W - PAD * 2, ROW, 44); c.fill();
+      c.fillStyle = INK[col];
+      c.font = `900 120px ${F}`; c.textAlign = 'right';
+      const sc = String(g.scores[r.i]); c.fillText(sc, W - PAD - 48, y + ROW / 2 + 44);
+      const scW = c.measureText(sc).width;
+      c.textAlign = 'left';
+      fitText(`${r.rank}. ${nameOf(g, r.i)}`, W - PAD * 2 - 96 - scW - 40, 64, 800);
+      c.fillText(`${r.rank}. ${nameOf(g, r.i)}`, PAD + 48, y + ROW / 2 + 22);
+    });
+    // Small logo, bottom-right
+    const ly = Hh - 80, sz = 22, gp = 3;
+    c.font = `700 36px ${F}`; c.fillStyle = '#8e8e93'; c.textAlign = 'right';
+    c.fillText('Scoreboard', W - PAD, ly + 34);
+    const tx = W - PAD - c.measureText('Scoreboard').width - 14 - (sz * 2 + gp);
+    [['#e53935', 0, 0], ['#f5f5f5', 1, 0], ['#1e63d6', 0, 1], ['#fdd835', 1, 1]].forEach(([f, cx, cy]) => {
+      c.fillStyle = f; rr(tx + cx * (sz + gp), ly + cy * (sz + gp), sz, sz, 5); c.fill();
+    });
+    c.textAlign = 'left';
+    return cv;
+  }
+  $('shareBtn').onclick = async () => {
+    document.activeElement.blur();
+    const g = findGame(view.kind, view.id); if (!g) return;
+    const cv = drawCard(g, view.kind);
+    // Build the file straight away so the share sheet still counts as a direct tap.
+    const bin = atob(cv.toDataURL('image/png').split(',')[1]);
+    const bytes = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+    const stamp = new Date(g.date).toISOString().slice(0, 10);
+    const file = new File([bytes], `scoreboard-${stamp}.png`, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); } catch {}
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+  };
+
+  // ---------- History ----------
+  let tab = 'finished';
+  function openHistory(t) { if (t) tab = t; renderHistory(); showScreen('history'); }
+  function renderHistory() {
+    document.querySelectorAll('#histTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    const list = H[tab];
+    $('histList').innerHTML = list.length ? list.map(g => `
+      <button class="hist-item" data-id="${g.id}">
+        <div class="top"><span>${esc(dateOf(g))}</span></div>
+        <div class="who">${esc(tab === 'unfinished' ? 'Tap to resume or share' : titleOf(g, tab))}</div>
+        <div class="chips">${g.colors.map((c, i) => `<div class="chip ${c}">${g.scores[i]}</div>`).join('')}</div>
+      </button>`).join('')
+      : `<div class="empty">No ${tab} games yet.<br>The last ${LIMIT} are kept here.</div>`;
+  }
+  $('histTabs').onclick = e => { const t = e.target.dataset.tab; if (t) { tab = t; renderHistory(); } };
+  $('histList').onclick = e => { const b = e.target.closest('.hist-item'); if (b) openResults(tab, b.dataset.id, false); };
+  $('histBackBtn').onclick = goSetup;
 
   // ---------- Keep screen awake during a game ----------
   let wakeLock = null;
