@@ -10,6 +10,7 @@ A very simple, big-number scoreboard for 2–4 players (Red, White, Blue, Yellow
 | Game | Tap the **top half** of a colour to add 1, or the **bottom half** to take away 1. |
 | Timer | Tap the timer to **start or pause**, and **↺** to reset it. When the countdown ends it flashes red and beeps. |
 | Menu ☰ | **End game & save** opens the results. **New game** keeps the current game under *Unfinished* (if any score isn't 0). **Reset scores to 0**. |
+| Saboteur 🕵️ | Just for fun, from the ☰ menu during a game. While it's on, **White's −** adds 100 to White, and **Blue's −** takes a random 10–50 points off Red (Blue's own score doesn't change). Nothing on the board shows it's on. Tap it again to turn it off; it switches off by itself when the game ends. |
 | Results | Players ranked by score; highest wins, and ties share the win. Tap a name to type it, or tap **Done** to keep the colour names. **Share image** opens the share menu (Save Image, WhatsApp…). |
 | History | From the setup screen. Two lists, each keeping the last 10 games: **Finished** (view, rename, share) and **Unfinished** (resume or share). |
 

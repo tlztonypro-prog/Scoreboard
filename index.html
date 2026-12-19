@@ -218,6 +218,7 @@
   <div class="sheet">
     <button id="endGameBtn" class="primary">End game &amp; save</button>
     <button id="newGameBtn">New game<small>This game is kept under Unfinished</small></button>
+    <button id="saboteurBtn"></button>
     <button id="resetScoresBtn" class="danger">Reset scores to 0</button>
     <button class="cancel" id="closeSheetBtn">Cancel</button>
   </div>
@@ -239,6 +240,7 @@
     inGame: false, scores: [0, 0, 0, 0],
     elapsedMs: 0, startedAt: null,      // timer: time banked while paused; epoch ms when running
     gameStart: null,                    // when the game was first started (for the date)
+    saboteur: false,                    // secret cheat mode, for the current game only
     playedMs: 0, segStart: null,        // game length: banked play time + when this session began
   };
   let s;
@@ -273,7 +275,7 @@
   }
   function clearGame() {
     Object.assign(s, { inGame: false, scores: [0, 0, 0, 0], elapsedMs: 0, startedAt: null,
-      gameStart: null, playedMs: 0, segStart: null });
+      gameStart: null, playedMs: 0, segStart: null, saboteur: false });
     save();
   }
 
@@ -323,7 +325,11 @@
   }
   $('board').addEventListener('click', e => {
     const z = e.target.closest('.zone'); if (!z) return;
-    const i = +z.dataset.i; s.scores[i] += +z.dataset.d; save();
+    let i = +z.dataset.i, d = +z.dataset.d;
+    // Saboteur mode: White's minus adds 100; Blue's minus takes 10-50 off Red instead.
+    if (s.saboteur && d === -1 && COLORS[i] === 'white') d = 100;
+    else if (s.saboteur && d === -1 && COLORS[i] === 'blue') { i = 0; d = -(10 + Math.floor(Math.random() * 41)); }
+    s.scores[i] += d; save();
     const el = $('score' + i); el.textContent = s.scores[i]; fitScore(el);
     el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
   });
@@ -404,7 +410,13 @@
   // ---------- Menu ----------
   const sheet = $('sheet');
   const closeSheet = () => sheet.classList.remove('open');
-  $('menuBtn').onclick = () => sheet.classList.add('open');
+  $('menuBtn').onclick = () => {
+    $('saboteurBtn').innerHTML = s.saboteur
+      ? '🕵️ Saboteur mode: ON<small>Tap to turn off</small>'
+      : '🕵️ Saboteur mode<small>Secret cheats for White and Blue</small>';
+    sheet.classList.add('open');
+  };
+  $('saboteurBtn').onclick = () => { s.saboteur = !s.saboteur; save(); closeSheet(); };
   $('closeSheetBtn').onclick = closeSheet;
   sheet.onclick = e => { if (e.target === sheet) closeSheet(); };
   $('resetScoresBtn').onclick = () => { s.scores = [0, 0, 0, 0]; save(); closeSheet(); showGame(); };
