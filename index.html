@@ -93,6 +93,14 @@
     font-size: 62px; display: flex; align-items: center; justify-content: center; touch-action: none;
     animation: wobble .6s ease-in-out infinite alternate; }
   @keyframes wobble { from { transform: rotate(-10deg) scale(1); } to { transform: rotate(10deg) scale(1.08); } }
+  /* countdown badge on the bomb */
+  .bomb .fuse { position: absolute; top: -10px; right: -10px; min-width: 46px; height: 46px; border-radius: 23px; padding: 0 8px;
+    background: #ff453a; color: #fff; border: 3px solid #fff; font-size: 26px; font-weight: 900; line-height: 40px; text-align: center;
+    font-variant-numeric: tabular-nums; }
+  .bomb.hurry .fuse { animation: hurry .5s ease-in-out infinite alternate; }
+  @keyframes hurry { to { transform: scale(1.3); } }
+  .bomb.fizzle { animation: fizzle .8s ease-out forwards; background: none; box-shadow: none; pointer-events: none; }
+  @keyframes fizzle { to { transform: translateY(-60px) scale(.6); opacity: 0; } }
   .bomb.boom { animation: boom .6s ease-out forwards; background: none; box-shadow: none; pointer-events: none; }
   @keyframes boom { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(5); opacity: 0; } }
   .shake { animation: shake .45s linear; }
@@ -454,24 +462,49 @@
   }
 
   // ---------- Saboteur bomb: one appears after every 60 seconds of saboteur play ----------
-  const BOMB_EVERY = 60000;
+  const BOMB_EVERY = 60000, FUSE = 10000, TICK = 250;
   const gameActive = () => $('game').classList.contains('active');
   function placeBomb() {
     const el = $('bomb');
     if (!s.saboteur || !s.bomb || !gameActive()) { el.classList.add('hidden'); return; }
-    el.className = 'bomb'; el.textContent = '💣';
+    el.className = 'bomb'; el.innerHTML = '💣<span class="fuse" id="bombFuse"></span>';
+    showFuse();
     el.style.left = (s.bomb.x * innerWidth) + 'px'; el.style.top = (s.bomb.y * innerHeight) + 'px';
   }
+  function showFuse() {
+    const f = $('bombFuse'); if (!f || !s.bomb) return;
+    const secs = Math.ceil((s.bomb.left ?? FUSE) / 1000);
+    f.textContent = secs;
+    $('bomb').classList.toggle('hurry', secs <= 3);
+  }
+  // Runs 4 times a second, only during saboteur play (paused while the menu is open or the app is in the background).
   setInterval(() => {
-    if (!gameActive() || !s.saboteur || s.bomb || document.hidden || sheet.classList.contains('open')) return;
-    s.bombMs += 1000;
-    if (s.bombMs >= BOMB_EVERY) {
-      // random spot, kept away from the screen edges (stored as fractions so it survives fold/unfold)
-      s.bombMs = 0; s.bomb = { x: 0.15 + Math.random() * 0.7, y: 0.15 + Math.random() * 0.7 };
-      placeBomb();
+    if (!gameActive() || !s.saboteur || document.hidden || sheet.classList.contains('open')) return;
+    if (s.bomb) {
+      // Bomb on screen: count down its 10-second fuse
+      s.bomb.left = (s.bomb.left ?? FUSE) - TICK;
+      if (s.bomb.left <= 0) fizzle(); else showFuse();
+    } else {
+      s.bombMs += TICK;
+      if (s.bombMs >= BOMB_EVERY) {
+        // random spot, kept away from the screen edges (stored as fractions so it survives fold/unfold)
+        s.bombMs = 0; s.bomb = { x: 0.15 + Math.random() * 0.7, y: 0.15 + Math.random() * 0.7, left: FUSE };
+        placeBomb();
+      }
     }
     save();
-  }, 1000);
+  }, TICK);
+  // Nobody tapped in time: the bomb fizzles out and nobody loses points.
+  function fizzle() {
+    s.bomb = null; s.bombMs = 0; save();
+    const el = $('bomb'); el.className = 'bomb fizzle'; el.textContent = '💨';
+    setTimeout(() => { if (!s.bomb) el.classList.add('hidden'); }, 800);
+    toast('💨 The bomb fizzled out');
+  }
+  function toast(text) {
+    const el = document.createElement('div'); el.className = 'toast'; el.textContent = text;
+    document.body.appendChild(el); setTimeout(() => el.remove(), 1800);
+  }
   window.addEventListener('resize', placeBomb);
   $('bomb').addEventListener('pointerdown', e => {
     e.preventDefault(); if (!s.bomb) return;
@@ -482,17 +515,15 @@
     // 70%: the player with the highest score (a random one if tied). 30%: anyone else.
     const pick = a => a[Math.floor(Math.random() * a.length)];
     const victim = (Math.random() < 0.7 || !others.length) ? pick(leaders) : pick(others);
-    s.bomb = null; save();
-    const el = $('bomb'); el.textContent = '💥'; el.classList.add('boom');
-    setTimeout(() => el.classList.add('hidden'), 600);
+    s.bomb = null; s.bombMs = 0; save();
+    const el = $('bomb'); el.className = 'bomb boom'; el.textContent = '💥';
+    setTimeout(() => { if (!s.bomb) el.classList.add('hidden'); }, 600);
     boomSound(); if (navigator.vibrate) navigator.vibrate(300);
     $('game').classList.remove('shake'); void $('game').offsetWidth; $('game').classList.add('shake');
     s.scores[victim] = 0; addScore(victim, 0);
     const tile = document.querySelector(`.tile[data-i="${victim}"]`);
     tile.classList.remove('wiped'); void tile.offsetWidth; tile.classList.add('wiped');
-    const toast = document.createElement('div'); toast.className = 'toast';
-    toast.textContent = `💥 ${cap(COLORS[victim])} wiped out!`;
-    document.body.appendChild(toast); setTimeout(() => toast.remove(), 1800);
+    toast(`💥 ${cap(COLORS[victim])} wiped out!`);
   });
   function boomSound() {
     if (!ctx) return;
