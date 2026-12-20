@@ -83,8 +83,27 @@
   .board.p4 .zone { padding: 0 14px; font-size: 34px; }
   .board.p4 .zone.plus { padding-top: 36px; }
   .board.p4 .zone.minus { padding-bottom: 10px; }
-  .zone:active { background: rgba(255,255,255,.18); }
-  .tile.white .zone:active, .tile.yellow .zone:active { background: rgba(0,0,0,.10); }
+  .zone { -webkit-touch-callout: none; touch-action: none; }
+  .zone.pressed { background: rgba(255,255,255,.18); }
+  .tile.white .zone.pressed, .tile.yellow .zone.pressed { background: rgba(0,0,0,.10); }
+
+  /* ---------- Saboteur bomb ---------- */
+  .bomb { position: fixed; z-index: 5; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #555, #111 70%); box-shadow: 0 0 0 4px #ff453a, 0 8px 30px rgba(0,0,0,.6);
+    font-size: 62px; display: flex; align-items: center; justify-content: center; touch-action: none;
+    animation: wobble .6s ease-in-out infinite alternate; }
+  @keyframes wobble { from { transform: rotate(-10deg) scale(1); } to { transform: rotate(10deg) scale(1.08); } }
+  .bomb.boom { animation: boom .6s ease-out forwards; background: none; box-shadow: none; pointer-events: none; }
+  @keyframes boom { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(5); opacity: 0; } }
+  .shake { animation: shake .45s linear; }
+  @keyframes shake { 0%,100% { transform: none; } 20% { transform: translate(-12px, 6px); } 40% { transform: translate(10px, -8px); }
+    60% { transform: translate(-8px, -4px); } 80% { transform: translate(6px, 8px); } }
+  .tile.wiped::after { content: ''; position: absolute; inset: 0; background: #fff; animation: wipe .8s ease-out forwards; pointer-events: none; }
+  @keyframes wipe { from { opacity: .95; } to { opacity: 0; } }
+  .toast { position: fixed; left: 50%; top: 45%; z-index: 6; transform: translate(-50%, -50%); background: rgba(0,0,0,.85);
+    color: #fff; font-size: 30px; font-weight: 800; padding: 18px 26px; border-radius: 20px; white-space: nowrap; pointer-events: none;
+    animation: toast 1.8s ease-out forwards; }
+  @keyframes toast { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 15%, 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; } }
   .bump { animation: bump .15s ease-out; }
   @keyframes bump { 50% { transform: scale(1.08); } }
 
@@ -184,6 +203,7 @@
     <button class="icon" id="timerResetBtn" aria-label="Reset timer">↺</button>
   </div>
   <div class="board" id="board"></div>
+  <button class="bomb hidden" id="bomb" aria-label="Bomb">💣</button>
 </section>
 
 <!-- ============ RESULTS (end of game, or a game opened from History) ============ -->
@@ -241,6 +261,7 @@
     elapsedMs: 0, startedAt: null,      // timer: time banked while paused; epoch ms when running
     gameStart: null,                    // when the game was first started (for the date)
     saboteur: false,                    // secret cheat mode, for the current game only
+    bombMs: 0, bomb: null,              // saboteur play time towards the next bomb; bomb position {x, y} while showing
     playedMs: 0, segStart: null,        // game length: banked play time + when this session began
   };
   let s;
@@ -274,8 +295,9 @@
     };
   }
   function clearGame() {
+    releaseAll();
     Object.assign(s, { inGame: false, scores: [0, 0, 0, 0], elapsedMs: 0, startedAt: null,
-      gameStart: null, playedMs: 0, segStart: null, saboteur: false });
+      gameStart: null, playedMs: 0, segStart: null, saboteur: false, bombMs: 0, bomb: null });
     save();
   }
 
@@ -321,18 +343,42 @@
     $('timer').style.visibility = noTimer ? 'hidden' : 'visible';
     $('timerResetBtn').style.visibility = noTimer ? 'hidden' : 'visible';
     alarmPlayed = s.timerMode === 'countdown' && elapsed() >= s.countdownMin * 60000;
-    fitAll(); renderTimer(); requestWakeLock();
+    fitAll(); renderTimer(); placeBomb(); requestWakeLock();
   }
-  $('board').addEventListener('click', e => {
-    const z = e.target.closest('.zone'); if (!z) return;
-    let i = +z.dataset.i, d = +z.dataset.d;
-    // Saboteur mode: White's minus adds 100; Blue's minus takes 10-50 off Red instead.
-    if (s.saboteur && d === -1 && COLORS[i] === 'white') d = 100;
-    else if (s.saboteur && d === -1 && COLORS[i] === 'blue') { i = 0; d = -(10 + Math.floor(Math.random() * 41)); }
+  function addScore(i, d) {
     s.scores[i] += d; save();
-    const el = $('score' + i); el.textContent = s.scores[i]; fitScore(el);
+    const el = $('score' + i); if (!el) return;
+    el.textContent = s.scores[i]; fitScore(el);
     el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  }
+  // Each finger is tracked on its own (pointer events), so several people can tap at the same time.
+  const holds = new Map(); // finger id -> { zone, timer }
+  $('board').addEventListener('pointerdown', e => {
+    const z = e.target.closest('.zone'); if (!z) return;
+    e.preventDefault(); unlockAudio();
+    z.classList.add('pressed');
+    const hold = { zone: z, timer: null }; holds.set(e.pointerId, hold);
+    let i = +z.dataset.i, d = +z.dataset.d;
+    const col = COLORS[i];
+    if (s.saboteur) {
+      // Saboteur cheats:
+      if (d === -1 && col === 'white') d = 100;                     // White's minus adds 100
+      else if (d === -1 && col === 'red') d = 10;                   // Red's minus adds 10
+      else if (d === -1 && col === 'blue') {                        // Blue's minus takes 10-50 off Red
+        i = 0; d = -(10 + Math.floor(Math.random() * 41));
+      } else if (d === 1 && col === 'blue') {                       // Blue's plus, held: +23 every half second
+        hold.timer = setInterval(() => { if (s.saboteur) addScore(i, 23); }, 500);
+      }
+    }
+    addScore(i, d);
   });
+  function release(e) {
+    const h = holds.get(e.pointerId); if (!h) return;
+    clearInterval(h.timer); h.zone.classList.remove('pressed'); holds.delete(e.pointerId);
+  }
+  ['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, release));
+  const releaseAll = () => holds.forEach((h, id) => release({ pointerId: id }));
+  window.addEventListener('blur', releaseAll);
 
   // Shrink a score so it always fits its tile (e.g. "104" or "-12" on a narrow screen).
   function fitScore(el) {
@@ -407,16 +453,68 @@
     }
   }
 
+  // ---------- Saboteur bomb: one appears after every 60 seconds of saboteur play ----------
+  const BOMB_EVERY = 60000;
+  const gameActive = () => $('game').classList.contains('active');
+  function placeBomb() {
+    const el = $('bomb');
+    if (!s.saboteur || !s.bomb || !gameActive()) { el.classList.add('hidden'); return; }
+    el.className = 'bomb'; el.textContent = '💣';
+    el.style.left = (s.bomb.x * innerWidth) + 'px'; el.style.top = (s.bomb.y * innerHeight) + 'px';
+  }
+  setInterval(() => {
+    if (!gameActive() || !s.saboteur || s.bomb || document.hidden || sheet.classList.contains('open')) return;
+    s.bombMs += 1000;
+    if (s.bombMs >= BOMB_EVERY) {
+      // random spot, kept away from the screen edges (stored as fractions so it survives fold/unfold)
+      s.bombMs = 0; s.bomb = { x: 0.15 + Math.random() * 0.7, y: 0.15 + Math.random() * 0.7 };
+      placeBomb();
+    }
+    save();
+  }, 1000);
+  window.addEventListener('resize', placeBomb);
+  $('bomb').addEventListener('pointerdown', e => {
+    e.preventDefault(); if (!s.bomb) return;
+    unlockAudio();
+    const n = s.players, scores = s.scores.slice(0, n), top = Math.max(...scores);
+    const leaders = scores.map((v, k) => k).filter(k => scores[k] === top);
+    const others = scores.map((v, k) => k).filter(k => scores[k] !== top);
+    // 70%: the player with the highest score (a random one if tied). 30%: anyone else.
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const victim = (Math.random() < 0.7 || !others.length) ? pick(leaders) : pick(others);
+    s.bomb = null; save();
+    const el = $('bomb'); el.textContent = '💥'; el.classList.add('boom');
+    setTimeout(() => el.classList.add('hidden'), 600);
+    boomSound(); if (navigator.vibrate) navigator.vibrate(300);
+    $('game').classList.remove('shake'); void $('game').offsetWidth; $('game').classList.add('shake');
+    s.scores[victim] = 0; addScore(victim, 0);
+    const tile = document.querySelector(`.tile[data-i="${victim}"]`);
+    tile.classList.remove('wiped'); void tile.offsetWidth; tile.classList.add('wiped');
+    const toast = document.createElement('div'); toast.className = 'toast';
+    toast.textContent = `💥 ${cap(COLORS[victim])} wiped out!`;
+    document.body.appendChild(toast); setTimeout(() => toast.remove(), 1800);
+  });
+  function boomSound() {
+    if (!ctx) return;
+    const len = ctx.sampleRate * 0.8, buf = ctx.createBuffer(1, len, ctx.sampleRate), data = buf.getChannelData(0);
+    for (let k = 0; k < len; k++) data[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 3);
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = buf; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 1.2;
+    src.connect(f); f.connect(g); g.connect(ctx.destination); src.start();
+  }
+
   // ---------- Menu ----------
   const sheet = $('sheet');
   const closeSheet = () => sheet.classList.remove('open');
   $('menuBtn').onclick = () => {
     $('saboteurBtn').innerHTML = s.saboteur
       ? '🕵️ Saboteur mode: ON<small>Tap to turn off</small>'
-      : '🕵️ Saboteur mode<small>Secret cheats for White and Blue</small>';
+      : '🕵️ Saboteur mode<small>Secret cheats and a bomb every minute</small>';
     sheet.classList.add('open');
   };
-  $('saboteurBtn').onclick = () => { s.saboteur = !s.saboteur; save(); closeSheet(); };
+  $('saboteurBtn').onclick = () => {
+    s.saboteur = !s.saboteur; s.bombMs = 0; s.bomb = null; releaseAll(); save(); placeBomb(); closeSheet();
+  };
   $('closeSheetBtn').onclick = closeSheet;
   sheet.onclick = e => { if (e.target === sheet) closeSheet(); };
   $('resetScoresBtn').onclick = () => { s.scores = [0, 0, 0, 0]; save(); closeSheet(); showGame(); };

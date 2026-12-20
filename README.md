@@ -7,10 +7,10 @@ A very simple, big-number scoreboard for 2–4 players (Red, White, Blue, Yellow
 | Screen | What to do |
 |---|---|
 | Setup | Tap **2 / 3 / 4** players, then **None / Stopwatch / Countdown**. For a countdown, use **− / +** to set the minutes (1–120). Tap **Start Game**. |
-| Game | Tap the **top half** of a colour to add 1, or the **bottom half** to take away 1. |
+| Game | Tap the **top half** of a colour to add 1, or the **bottom half** to take away 1. Several people can tap at the same time. |
 | Timer | Tap the timer to **start or pause**, and **↺** to reset it. When the countdown ends it flashes red and beeps. |
 | Menu ☰ | **End game & save** opens the results. **New game** keeps the current game under *Unfinished* (if any score isn't 0). **Reset scores to 0**. |
-| Saboteur 🕵️ | Just for fun, from the ☰ menu during a game. While it's on, **White's −** adds 100 to White, and **Blue's −** takes a random 10–50 points off Red (Blue's own score doesn't change). Nothing on the board shows it's on. Tap it again to turn it off; it switches off by itself when the game ends. |
+| Saboteur 🕵️ | Just for fun, from the ☰ menu during a game. While it's on: **White's −** adds 100 to White. **Red's −** adds 10 to Red. **Blue's −** takes a random 10–50 off Red. **Blue's +** held down adds 23 every half second until released. After every 60 seconds of play a **💣 bomb** appears somewhere on screen: tap it and it wipes one player's score to 0 (70% chance it's the leader). Nothing on the board shows Saboteur is on; tap it again in the menu to turn it off. It switches off by itself when the game ends. |
 | Results | Players ranked by score; highest wins, and ties share the win. Tap a name to type it, or tap **Done** to keep the colour names. **Share image** opens the share menu (Save Image, WhatsApp…). |
 | History | From the setup screen. Two lists, each keeping the last 10 games: **Finished** (view, rename, share) and **Unfinished** (resume or share). |
 
